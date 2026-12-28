@@ -24,6 +24,8 @@ export default function App() {
         const result = await listTickets(filters);
         if (outdated) return;
         setTickets(result);
+        // Show the newest version of the open ticket too.
+        setOpenTicket((current) => result.find((ticket) => ticket.id === current?.id) ?? current);
         setListError("");
       } catch (error) {
         if (!outdated) setListError(error.message);
@@ -58,6 +60,7 @@ export default function App() {
       setResult(getMessage(ticket));
     } catch (error) {
       setResult({ error: error.message });
+      reload(); // the ticket may have changed on the server
     }
   }
 

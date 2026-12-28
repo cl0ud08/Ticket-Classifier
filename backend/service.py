@@ -1,4 +1,5 @@
 import logging
+from threading import Lock
 
 from sqlmodel import Session, col, or_, select
 
@@ -7,6 +8,10 @@ import safety
 from models import Category, Classification, Priority, Ticket, TicketCreate, TicketUpdate
 
 logger = logging.getLogger(__name__)
+
+# Ids of the tickets being analyzed right now, so the AI is not called twice for one ticket.
+analyzing: set[int | None] = set()
+analyzing_lock = Lock()
 
 SEARCHED = [
     col(Ticket.customer_name),
@@ -21,31 +26,55 @@ def create_ticket(session: Session, data: TicketCreate) -> Ticket:
     # Save first, so the ticket is kept even if the AI fails.
     ticket = Ticket(**data.model_dump())
     apply_safety(ticket)
+    ticket.needs_review = True  # Until it is analyzed.
     save(session, ticket)
     classify_ticket(session, ticket)
     return ticket
 
 
-def classify_ticket(session: Session, ticket: Ticket) -> None:
+def classify_ticket(session: Session, ticket: Ticket) -> bool:
+    """Analyze a ticket. Returns False if another request is already analyzing it."""
+    ticket_id = ticket.id
+    with analyzing_lock:
+        if ticket_id in analyzing:
+            return False
+        analyzing.add(ticket_id)
+    try:
+        # Another request may have just finished the analysis.
+        session.refresh(ticket)
+        if ticket.category is None:
+            run_analysis(session, ticket)
+        return True
+    finally:
+        analyzing.discard(ticket_id)
+
+
+def run_analysis(session: Session, ticket: Ticket) -> None:
     try:
         result = ai.classify(ticket.subject, ticket.message)
     except Exception:
-        # Whatever went wrong, the saved ticket keeps its "ai_failed" reason.
         logger.exception("AI classification failed for ticket %s", ticket.id)
-        return
+        result = None
 
     # Staff may have changed the ticket during the AI call, so load it again.
     session.refresh(ticket)
-    ticket.sqlmodel_update(result.model_dump(exclude={"is_unclear", "is_sensitive"}))
-    apply_safety(ticket, result)
+    if result is not None:
+        ticket.sqlmodel_update(result.model_dump(exclude={"is_unclear", "is_sensitive"}))
+        apply_safety(ticket, result)
+    elif "ai_failed" not in ticket.review_reasons:
+        apply_safety(ticket, ai_failed=True)
     save(session, ticket)
 
 
-def apply_safety(ticket: Ticket, result: Classification | None = None) -> None:
+def apply_safety(
+    ticket: Ticket, result: Classification | None = None, ai_failed: bool = False
+) -> None:
     """Raise the priority if a rule matches and work out if a person must check the ticket."""
     rule_priority = safety.match_rules(ticket.subject, ticket.message)
     ticket.priority = safety.highest_priority(ticket.priority, rule_priority)
-    ticket.review_reasons = safety.find_review_reasons(rule_priority, ticket.priority, result)
+    ticket.review_reasons = safety.find_review_reasons(
+        rule_priority, ticket.priority, result, ai_failed
+    )
     ticket.needs_review = bool(ticket.review_reasons)
 
 

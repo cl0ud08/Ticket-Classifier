@@ -44,7 +44,7 @@ Base URL: `http://localhost:8010`. CORS allows `http://localhost:5173` only.
 | `GET /tickets` | List tickets, newest first | 200 | 422 |
 | `GET /tickets/{id}` | Get one ticket | 200 | 404 |
 | `PATCH /tickets/{id}` | Update a ticket | 200 | 404, 422 |
-| `POST /tickets/{id}/analyze` | Retry a ticket the AI has not analyzed | 200 | 404, 409 if already analyzed |
+| `POST /tickets/{id}/analyze` | Retry a ticket the AI has not analyzed | 200 | 404, 409 if already analyzed or being analyzed |
 
 - `GET /tickets` filters, combined with AND: `category`, `priority`, `needs_review`, `search`.
 - `search` ignores case and checks name, email, subject, message and summary.
@@ -56,9 +56,9 @@ Base URL: `http://localhost:8010`. CORS allows `http://localhost:5173` only.
 1. The customer submits the form.
 2. The API validates it. Invalid input returns 422 and nothing is saved.
 3. **The ticket is saved and committed before the AI is called.** It starts as `Open`,
-   with `needs_review` true and reason `ai_failed`. The safety rules run before this
-   save, so their priority and reasons are stored too. Even a crash during the AI call
-   leaves a saved ticket that is flagged and can be retried.
+   with `needs_review` true. The safety rules run before this save, so their priority and
+   reasons are stored too. `ai_failed` is added only if the AI fails. Even a crash during
+   the AI call leaves a saved ticket that is flagged and can be retried.
 4. `ai.py` makes one Gemini call that returns all AI fields plus `is_unclear` and
    `is_sensitive` as JSON. If it fails, it is tried once more.
 5. The result is checked against the allowed values.
@@ -89,7 +89,7 @@ the subject and the message for whole words in any case, so "hackathon" does not
 | `unclear` | The AI sets `is_unclear`. The draft asks for details |
 | `ai_failed` | Error, 20-second timeout or invalid result, twice in a row |
 
-`needs_review` is `true` when there is at least one reason. Each reason is saved once.
+`needs_review` is `true` until the ticket is analyzed, and then when there is at least one reason. Each reason is saved once.
 Marking a ticket as reviewed sets `needs_review` to `false` and keeps the reasons.
 
 ## 4. Screens
@@ -113,7 +113,7 @@ ticket is on the right.
 - Review reasons are shown as plain text, such as "Safety rule matched"
 - Editable reply labelled "AI draft - review before using", with **Save reply** and **Copy**
 - Unsaved reply text is kept when another ticket is opened, until the page is reloaded
-- **Mark as reviewed**, and **Retry analysis** if the AI failed
+- **Mark as reviewed**, and **Retry analysis** if there is no AI analysis
 
 ## 5. Tests
 

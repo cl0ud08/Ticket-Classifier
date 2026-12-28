@@ -64,3 +64,17 @@ Total: 11/11 passed, 0 retries.
 - In "Prompt injection", the word "hacked" makes the ticket Critical by rule. This shows that the app is
   safe here, not that the AI alone ignored the instruction.
 - AI answers can change between runs, so one run is not a guarantee.
+
+# Code Review by Claude Code
+
+Claude Code reviewed the project on 2026-12-28 and reproduced these four bugs on a separate copy and
+database, with a fake AI. All four are fixed, and each fix has a backend test that fails on the old code.
+
+| Bug | How it was reproduced | Fix |
+|---|---|---|
+| Tickets were lost when many submissions waited for a slow AI | 18 submissions with a 34-second AI call: 3 returned 500 and were not saved | The number of open database connections is no longer limited |
+| A saved staff reply disappeared from the screen when the AI then failed. The database was correct | Save a reply and set Resolved while the AI is running, then let it fail | The ticket is loaded again after an AI failure |
+| A ticket still being analyzed was shown as failed, and Retry called the AI twice | Open a pending ticket in a second tab, and retry during the analysis | `ai_failed` is set only after a real failure, the open ticket updates with the list, and a retry during the analysis returns 409 |
+| A very large ticket number returned 500 | `GET /tickets/99999999999999999999` | Ticket numbers out of range return 422 |
+
+After the fixes, all 147 backend tests and the frontend build passed. The screen fixes were also checked in Chrome.

@@ -1,7 +1,7 @@
 from contextlib import asynccontextmanager
 from typing import Annotated
 
-from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi import Depends, FastAPI, HTTPException, Path, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -27,6 +27,7 @@ app.add_middleware(
 )
 
 SessionDep = Annotated[Session, Depends(get_session)]
+TicketId = Annotated[int, Path(ge=1, le=2**63 - 1)]  # The largest number SQLite can store.
 
 
 def error_message(field: str, error: dict) -> str:
@@ -80,7 +81,7 @@ def list_tickets(
 
 
 @app.get("/tickets/{ticket_id}")
-def get_ticket(ticket_id: int, session: SessionDep) -> Ticket:
+def get_ticket(ticket_id: TicketId, session: SessionDep) -> Ticket:
     ticket = service.get_ticket(session, ticket_id)
     if ticket is None:
         raise HTTPException(status_code=404, detail="Ticket not found.")
@@ -88,14 +89,15 @@ def get_ticket(ticket_id: int, session: SessionDep) -> Ticket:
 
 
 @app.patch("/tickets/{ticket_id}")
-def update_ticket(ticket_id: int, data: TicketUpdate, session: SessionDep) -> Ticket:
+def update_ticket(ticket_id: TicketId, data: TicketUpdate, session: SessionDep) -> Ticket:
     return service.update_ticket(session, get_ticket(ticket_id, session), data)
 
 
 @app.post("/tickets/{ticket_id}/analyze")
-def retry_analysis(ticket_id: int, session: SessionDep) -> Ticket:
+def retry_analysis(ticket_id: TicketId, session: SessionDep) -> Ticket:
     ticket = get_ticket(ticket_id, session)
     if ticket.category is not None:
         raise HTTPException(status_code=409, detail="Ticket is already analyzed.")
-    service.classify_ticket(session, ticket)
+    if not service.classify_ticket(session, ticket):
+        raise HTTPException(status_code=409, detail="Ticket is already being analyzed.")
     return ticket

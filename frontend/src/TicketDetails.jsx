@@ -63,7 +63,9 @@ export default function TicketDetails({
 
       {!isAnalyzed && (
         <div className="notice warning">
-          The AI could not analyze this ticket. The ticket is saved.{" "}
+          {ticket.review_reasons.includes("ai_failed")
+            ? "AI analysis failed. You can retry."
+            : "This ticket has no AI analysis yet."}{" "}
           <button onClick={onRetry} disabled={isBusy}>
             {activity.busy === "Analyzing..." ? "Analyzing..." : "Retry analysis"}
           </button>
@@ -105,7 +107,9 @@ export default function TicketDetails({
       </dl>
 
       <h3>Human review</h3>
-      {ticket.review_reasons.length === 0 && <p>Not needed</p>}
+      {ticket.review_reasons.length === 0 && (
+        <p>{ticket.needs_review ? "Needed until the ticket is analyzed" : "Not needed"}</p>
+      )}
       {ticket.review_reasons.length > 0 && (
         <>
           <p>{ticket.needs_review ? "Needed because:" : "Reviewed. It was needed because:"}</p>

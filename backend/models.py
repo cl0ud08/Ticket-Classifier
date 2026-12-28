@@ -93,11 +93,9 @@ class Ticket(SQLModel, table=True):
     summary: str | None = None
     suggested_response: str | None = None  # Draft only, never sent.
 
-    # Until the AI succeeds, a ticket is flagged so a person looks at it.
+    # Until it is analyzed, a ticket is flagged so a person looks at it.
     needs_review: bool = True
-    review_reasons: list[str] = Field(
-        default_factory=lambda: ["ai_failed"], sa_type=JSON
-    )
+    review_reasons: list[str] = Field(default_factory=list, sa_type=JSON)
 
     status: str = "Open"
     final_response: str | None = None  # Saved by staff. The AI never writes here.

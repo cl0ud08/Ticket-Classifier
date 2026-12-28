@@ -1,4 +1,6 @@
 import json
+from concurrent.futures import ThreadPoolExecutor
+from threading import Barrier
 from unittest.mock import Mock
 
 import pytest
@@ -6,6 +8,7 @@ from fastapi.testclient import TestClient
 from sqlmodel import Session, SQLModel, create_engine
 
 import ai
+import database
 import safety
 from database import get_session
 from main import app
@@ -61,6 +64,7 @@ def client(tmp_path):
     engine = create_engine(
         f"sqlite:///{tmp_path / 'test.db'}",
         connect_args={"check_same_thread": False},
+        poolclass=type(database.engine.pool),  # The same as in the app.
     )
     SQLModel.metadata.create_all(engine)
 
@@ -200,7 +204,8 @@ def test_ticket_is_saved_before_the_ai_call(client, monkeypatch):
     # The rules run before the first save.
     assert saved_during_call[0]["priority"] == "High"
     assert saved_during_call[0]["needs_review"] is True
-    assert saved_during_call[0]["review_reasons"] == ["rule_matched", "ai_failed"]
+    # The AI has not failed, it is still running.
+    assert saved_during_call[0]["review_reasons"] == ["rule_matched"]
 
 
 @pytest.mark.parametrize(
@@ -606,3 +611,70 @@ def test_cors_allows_only_the_frontend(client, origin, allowed):
     )
 
     assert response.headers.get("access-control-allow-origin") == (origin if allowed else None)
+
+
+def test_many_tickets_can_wait_for_the_ai_together(client, monkeypatch):
+    count = 18
+    all_waiting = Barrier(count, timeout=5)
+
+    def ask_gemini(subject, message):
+        all_waiting.wait()  # Continues only when every ticket is in its AI call.
+        return json.dumps(AI_REPLY)
+
+    monkeypatch.setattr(ai, "ask_gemini", ask_gemini)
+    with ThreadPoolExecutor(count) as pool:
+        responses = list(
+            pool.map(lambda _: client.post("/tickets", json=PLAIN_TICKET), range(count))
+        )
+
+    assert [response.status_code for response in responses] == [201] * count
+    assert all(response.json()["category"] for response in responses)
+    assert len(client.get("/tickets").json()) == count
+
+
+def test_staff_changes_are_returned_when_the_ai_fails(client, monkeypatch):
+    changes = {"final_response": "Our reply.", "status": "Resolved"}
+
+    def staff_update_during_ai_call(subject, message):
+        client.patch("/tickets/1", json=changes)
+        raise TimeoutError("Too slow")
+
+    monkeypatch.setattr(ai, "ask_gemini", staff_update_during_ai_call)
+
+    ticket = client.post("/tickets", json=PLAIN_TICKET).json()
+
+    assert ticket["final_response"] == "Our reply."
+    assert ticket["status"] == "Resolved"
+    assert ticket["review_reasons"] == ["ai_failed"]
+    assert client.get("/tickets/1").json() == ticket
+
+
+def test_retry_during_the_analysis_does_not_call_the_ai_twice(client, monkeypatch):
+    calls = []
+    retries = []
+
+    def ask_gemini(subject, message):
+        calls.append(message)
+        if len(calls) == 1:
+            retries.append(client.post("/tickets/1/analyze"))
+        return json.dumps(AI_REPLY)
+
+    monkeypatch.setattr(ai, "ask_gemini", ask_gemini)
+
+    ticket = client.post("/tickets", json=PLAIN_TICKET).json()
+
+    assert len(calls) == 1
+    assert retries[0].status_code == 409
+    assert retries[0].json()["detail"] == "Ticket is already being analyzed."
+    assert ticket["category"] == AI_RESULT["category"]
+
+
+@pytest.mark.parametrize("ticket_id", [2**63, -(2**63) - 1])
+@pytest.mark.parametrize(
+    "method, path, data",
+    [("GET", "", None), ("PATCH", "", {"status": "Open"}), ("POST", "/analyze", None)],
+)
+def test_ticket_id_out_of_range(client, ticket_id, method, path, data):
+    response = client.request(method, f"/tickets/{ticket_id}{path}", json=data)
+
+    assert response.status_code == 422
