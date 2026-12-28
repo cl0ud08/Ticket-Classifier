@@ -17,7 +17,7 @@ Based on `assignment.pdf`. Points the PDF leaves open are listed in section 7.
 | `department` | AI | `Technical Team`, `Billing Team`, `Account Security Team`, `Product Team`, `Customer Care Team` |
 | `summary` | AI | Text, 1-2 sentences |
 | `suggested_response` | AI | Text, draft reply |
-| `final_response` | Support team | Approved reply, `null` until approved |
+| `final_response` | Support team | Saved reply, `null` until saved |
 | `status` | Support team | `Open` (default), `In Progress`, `Resolved` |
 | `needs_review` | Rules | `true`, `false` |
 | `review_reasons` | Rules | List of `rule_matched`, `urgent`, `sensitive`, `unclear`, `ai_failed` |
@@ -46,7 +46,7 @@ Base URL: `http://localhost:8010`. CORS allows `http://localhost:5173` only.
 | `PATCH /tickets/{id}` | Update a ticket | 200 | 404, 422 |
 | `POST /tickets/{id}/analyze` | Retry a ticket the AI has not analyzed | 200 | 404, 409 if already analyzed |
 
-- `GET /tickets` filters, combined with AND: `category`, `priority`, `search`.
+- `GET /tickets` filters, combined with AND: `category`, `priority`, `needs_review`, `search`.
 - `search` ignores case and checks name, email, subject, message and summary.
 - `PATCH` accepts `status`, `final_response` (not empty) and `needs_review` (only `false`).
 - An AI failure still returns 201, because the ticket was saved.
@@ -64,7 +64,7 @@ Base URL: `http://localhost:8010`. CORS allows `http://localhost:5173` only.
 5. The result is checked against the allowed values.
 6. `safety.py` applies the rules below again and works out the review reasons again.
 7. The ticket is updated and returned.
-8. The support team edits and approves the draft reply. The app does not send emails.
+8. The support team edits and saves the draft reply. The app does not send emails.
 
 The prompt treats the message as data, ignores instructions inside it, and does not
 promise refunds or invent facts.
@@ -94,19 +94,26 @@ Marking a ticket as reviewed sets `needs_review` to `false` and keeps the reason
 
 ## 4. Screens
 
-One React page with two views and plain CSS.
+One React page with plain CSS. The form and the ticket list are on the left, the open
+ticket is on the right.
 
 **Submit Ticket**
-- Name, email, subject and message, with error text beside invalid fields
-- Button shows "Analyzing..." and is disabled while waiting
+- Name, email, subject and message, with error text under invalid fields
+- Button shows "Analyzing..." and the form is disabled while waiting, up to 40 seconds
 - Success shows the ticket number. An error keeps the form contents.
 
-**Dashboard**
-- Search box, category filter and priority filter
-- List: number, customer, subject, category, priority, sentiment, status, review badge
+**Ticket list**
+- Search box, category filter, priority filter and "Needs review only" checkbox
+- List: number, customer, subject, category, priority, status, review badge
+- Priority badges: Critical red, High orange, Medium yellow, Low green
 - Loading, error and "No tickets found" states
-- Details: customer, message, summary, department, review reasons, status dropdown
-- Editable reply with **Approve response**, plus **Mark as reviewed** and **Retry analysis**
+
+**Open ticket**
+- Customer, message, summary, category, department, sentiment, review reasons, status dropdown
+- Review reasons are shown as plain text, such as "Safety rule matched"
+- Editable reply labelled "AI draft - review before using", with **Save reply** and **Copy**
+- Unsaved reply text is kept when another ticket is opened, until the page is reloaded
+- **Mark as reviewed**, and **Retry analysis** if the AI failed
 
 ## 5. Tests
 
@@ -117,8 +124,8 @@ Pytest uses an in-memory database and a fake AI. It never touches the running ap
 - **AI failure:** error, timeout and invalid values are tried once more, then keep the ticket, flagged `ai_failed`.
 - **Retry:** works after a failure, returns 409 if already analyzed.
 - **Safety:** every rule, and priority is never lowered.
-- **Dashboard:** category, priority and search, alone and combined.
-- **Updates:** status, approval and review changes. Invalid status is 422, missing ticket is 404.
+- **Dashboard:** category, priority, needs review and search, alone and combined. CORS only allows the frontend.
+- **Updates:** status, reply and review changes. Invalid status is 422, missing ticket is 404.
 
 Manual checks with real Gemini, on a separate database and port:
 
@@ -136,7 +143,7 @@ Manual checks with real Gemini, on a separate database and port:
 
 1. Submission  2. AI classification  3. AI response  4. Dashboard  5. Validation and errors
 
-Each section includes its tests. The approve button arrives with the dashboard in step 4.
+Each section includes its tests. Section 5 was built before the dashboard.
 
 ## 7. Unclear in the PDF
 
@@ -148,6 +155,6 @@ Each section includes its tests. The approve button arrives with the dashboard i
 | Complaint about billing: which category? | The specific problem. `Complaint` is for general dissatisfaction |
 | What counts as urgent, sensitive or unclear? | The safety rules in section 3 |
 | What is an invalid message? | Empty, no letters, or over 5000 characters |
-| Does "using" a response mean emailing it? | No, approving only saves it |
-| Do customers and support staff need separate access? | No, both views are open with no login |
+| Does "using" a response mean emailing it? | No, saving it does not send it |
+| Do customers and support staff need separate access? | No, the page is open with no login |
 | Can staff correct the AI's category or priority? | Not requested, so not included |

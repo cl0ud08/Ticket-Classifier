@@ -1,0 +1,131 @@
+import { useEffect, useState } from "react";
+import { listTickets, retryAnalysis, updateTicket } from "./api.js";
+import TicketDetails from "./TicketDetails.jsx";
+import TicketForm from "./TicketForm.jsx";
+import TicketList from "./TicketList.jsx";
+
+const NO_FILTERS = { category: "", priority: "", needsReview: false, search: "" };
+
+export default function App() {
+  const [filters, setFilters] = useState(NO_FILTERS);
+  const [tickets, setTickets] = useState(null); // null until the first load
+  const [listError, setListError] = useState("");
+  const [reloadCount, setReloadCount] = useState(0);
+  const [openTicket, setOpenTicket] = useState(null);
+  // Both are stored by ticket id, so they survive opening another ticket.
+  const [drafts, setDrafts] = useState({}); // unsaved reply text
+  const [activity, setActivity] = useState({}); // { busy, message, error }
+
+  useEffect(() => {
+    let outdated = false; // true once a newer search replaces this one
+
+    async function load() {
+      try {
+        const result = await listTickets(filters);
+        if (outdated) return;
+        setTickets(result);
+        setListError("");
+      } catch (error) {
+        if (!outdated) setListError(error.message);
+      }
+    }
+
+    const timer = setTimeout(load, 200); // wait for a pause in typing
+    return () => {
+      outdated = true;
+      clearTimeout(timer);
+    };
+  }, [filters, reloadCount]);
+
+  const reload = () => setReloadCount((count) => count + 1);
+
+  function showChanges(ticket) {
+    setOpenTicket((current) => (current?.id === ticket.id ? ticket : current));
+    reload();
+  }
+
+  function setDraft(id, text) {
+    setDrafts((current) => ({ ...current, [id]: text }));
+  }
+
+  /** Run one action on a ticket and record its progress and result. */
+  async function run(id, busy, action, getMessage) {
+    const setResult = (result) => setActivity((current) => ({ ...current, [id]: result }));
+    setResult({ busy });
+    try {
+      const ticket = await action();
+      showChanges(ticket);
+      setResult(getMessage(ticket));
+    } catch (error) {
+      setResult({ error: error.message });
+    }
+  }
+
+  function handleCreated(ticket) {
+    showChanges(ticket);
+    // Do not take staff away from a ticket they are working on.
+    setOpenTicket((current) => current ?? ticket);
+  }
+
+  const id = openTicket?.id;
+
+  return (
+    <>
+      <header>
+        <h1>Support Tickets</h1>
+      </header>
+      <main>
+        <div className="column">
+          <TicketForm onCreated={handleCreated} />
+          <TicketList
+            tickets={tickets}
+            error={listError}
+            filters={filters}
+            onFilter={(change) => setFilters((current) => ({ ...current, ...change }))}
+            onClearFilters={() => setFilters(NO_FILTERS)}
+            onReload={reload}
+            openId={id}
+            onOpen={setOpenTicket}
+          />
+        </div>
+        <TicketDetails
+          key={id}
+          ticket={openTicket}
+          draft={drafts[id]}
+          activity={activity[id] ?? {}}
+          onDraft={(text) => {
+            setDraft(id, text);
+            // Hide an old "Reply saved." once the text changes again.
+            if (!activity[id]?.busy) setActivity((current) => ({ ...current, [id]: {} }));
+          }}
+          onUpdate={(changes, message) =>
+            run(id, "Saving...", () => updateTicket(id, changes), () => ({ message }))
+          }
+          onSaveReply={(text) =>
+            run(
+              id,
+              "Saving...",
+              async () => {
+                const ticket = await updateTicket(id, { final_response: text });
+                setDraft(id, undefined);
+                return ticket;
+              },
+              () => ({ message: "Reply saved." }),
+            )
+          }
+          onRetry={() =>
+            run(
+              id,
+              "Analyzing...",
+              () => retryAnalysis(id),
+              (ticket) =>
+                ticket.category
+                  ? { message: "Analysis complete." }
+                  : { error: "The AI failed again. Please try again later." },
+            )
+          }
+        />
+      </main>
+    </>
+  );
+}

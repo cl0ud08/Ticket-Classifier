@@ -489,7 +489,7 @@ def test_mark_as_reviewed_keeps_the_reasons(client):
 @pytest.mark.parametrize(
     "data, message",
     [
-        ({}, "Send a final response or mark the ticket as reviewed."),
+        ({}, "Send a status, a final response or mark the ticket as reviewed."),
         ({"needs_review": True}, "Needs review can only be set to false."),
         ({"needs_review": None}, "Needs review is required."),
     ],
@@ -515,3 +515,94 @@ def test_new_ai_reasons_flag_a_ticket_reviewed_during_the_call(client, monkeypat
 
     assert ticket["needs_review"] is True
     assert ticket["review_reasons"] == ["sensitive"]
+
+
+@pytest.fixture
+def three_tickets(client, fake_gemini):
+    """1: login problem, 2: refund that needs review, 3: feature request."""
+    fake_gemini(reply_with(category="Account and Login", summary="Cannot sign in."))
+    client.post("/tickets", json=PLAIN_TICKET)
+    fake_gemini(reply_with())
+    client.post("/tickets", json={**VALID_TICKET, "customer_name": "Ben Lee"})
+    fake_gemini(reply_with(category="Feature Request", priority="Low", summary="Wants a report."))
+    client.post(
+        "/tickets",
+        json={
+            "customer_name": "Chen",
+            "customer_email": "chen@shop.com",
+            "subject": "Excel export",
+            "message": "Please add a 100% complete export.",
+        },
+    )
+
+
+@pytest.mark.parametrize(
+    "params, ids",
+    [
+        ({}, [3, 2, 1]),
+        ({"category": "Account and Login"}, [1]),
+        ({"category": "Complaint"}, []),
+        ({"priority": "High"}, [2, 1]),
+        ({"needs_review": True}, [2]),
+        ({"needs_review": False}, [3, 1]),
+        ({"search": "BEN LEE"}, [2]),
+        ({"search": "shop.com"}, [3]),
+        ({"search": "excel"}, [3]),
+        ({"search": "three times"}, [1]),
+        ({"search": "sign in"}, [1]),
+        ({"search": "  chen  "}, [3]),
+        ({"search": "   "}, [3, 2, 1]),
+        ({"search": "nothing like this"}, []),
+        # % and _ are normal characters, not wildcards.
+        ({"search": "100%"}, [3]),
+        ({"search": "_"}, []),
+        ({"priority": "High", "category": "Billing and Payments"}, [2]),
+        ({"priority": "High", "search": "asha", "needs_review": False}, [1]),
+        ({"priority": "Low", "search": "asha"}, []),
+    ],
+)
+def test_filter_and_search(client, three_tickets, params, ids):
+    response = client.get("/tickets", params=params)
+
+    assert response.status_code == 200
+    assert [ticket["id"] for ticket in response.json()] == ids
+
+
+@pytest.mark.parametrize("params", [{"category": "Sales"}, {"priority": "Urgent"}])
+def test_invalid_filter(client, params):
+    assert client.get("/tickets", params=params).status_code == 422
+
+
+@pytest.mark.parametrize("status", ["Open", "In Progress", "Resolved"])
+def test_update_status(client, status):
+    created = client.post("/tickets", json=VALID_TICKET).json()
+
+    response = client.patch("/tickets/1", json={"status": status})
+
+    assert response.status_code == 200
+    assert response.json() == {**created, "status": status}
+    assert client.get("/tickets/1").json() == response.json()
+
+
+@pytest.mark.parametrize("status", ["Closed", "", None])
+def test_invalid_status(client, status):
+    created = client.post("/tickets", json=VALID_TICKET).json()
+
+    assert client.patch("/tickets/1", json={"status": status}).status_code == 422
+    assert client.get("/tickets/1").json() == created
+
+
+@pytest.mark.parametrize(
+    "origin, allowed",
+    [
+        ("http://localhost:5173", True),
+        ("http://localhost:3000", False),
+        ("https://example.com", False),
+    ],
+)
+def test_cors_allows_only_the_frontend(client, origin, allowed):
+    response = client.options(
+        "/tickets/1", headers={"Origin": origin, "Access-Control-Request-Method": "PATCH"}
+    )
+
+    assert response.headers.get("access-control-allow-origin") == (origin if allowed else None)

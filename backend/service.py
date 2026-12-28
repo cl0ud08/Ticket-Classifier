@@ -1,12 +1,20 @@
 import logging
 
-from sqlmodel import Session, select
+from sqlmodel import Session, col, or_, select
 
 import ai
 import safety
-from models import Classification, Ticket, TicketCreate, TicketUpdate
+from models import Category, Classification, Priority, Ticket, TicketCreate, TicketUpdate
 
 logger = logging.getLogger(__name__)
+
+SEARCHED = [
+    col(Ticket.customer_name),
+    col(Ticket.customer_email),
+    col(Ticket.subject),
+    col(Ticket.message),
+    col(Ticket.summary),
+]
 
 
 def create_ticket(session: Session, data: TicketCreate) -> Ticket:
@@ -53,9 +61,24 @@ def save(session: Session, ticket: Ticket) -> None:
     session.refresh(ticket)
 
 
-def list_tickets(session: Session) -> list[Ticket]:
-    newest_first = select(Ticket).order_by(Ticket.id.desc())
-    return list(session.exec(newest_first).all())
+def list_tickets(
+    session: Session,
+    category: Category | None = None,
+    priority: Priority | None = None,
+    needs_review: bool | None = None,
+    search: str = "",
+) -> list[Ticket]:
+    """List the newest tickets first. A ticket must match every filter that is set."""
+    query = select(Ticket).order_by(col(Ticket.id).desc())
+    if category is not None:
+        query = query.where(Ticket.category == category)
+    if priority is not None:
+        query = query.where(Ticket.priority == priority)
+    if needs_review is not None:
+        query = query.where(Ticket.needs_review == needs_review)
+    if text := search.strip():
+        query = query.where(or_(*(column.icontains(text, autoescape=True) for column in SEARCHED)))
+    return list(session.exec(query).all())
 
 
 def get_ticket(session: Session, ticket_id: int) -> Ticket | None:

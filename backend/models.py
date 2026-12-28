@@ -16,6 +16,7 @@ Category = Literal[
 ]
 Priority = Literal["Critical", "High", "Medium", "Low"]
 Sentiment = Literal["Positive", "Negative", "Neutral"]
+Status = Literal["Open", "In Progress", "Resolved"]
 Department = Literal[
     "Technical Team",
     "Billing Team",
@@ -48,14 +49,15 @@ class TicketUpdate(SQLModel):
 
     model_config = ConfigDict(str_strip_whitespace=True)
 
-    # Both are optional, but null is not allowed.
+    # All are optional, but null is not allowed.
+    status: Status = None
     final_response: str = Field(default=None, min_length=1)
     needs_review: Literal[False] = None  # Staff can only clear the flag.
 
     @model_validator(mode="after")
     def has_a_change(self):
         if not self.model_fields_set:
-            raise ValueError("Send a final response or mark the ticket as reviewed.")
+            raise ValueError("Send a status, a final response or mark the ticket as reviewed.")
         return self
 
 

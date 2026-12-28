@@ -3,12 +3,13 @@ from typing import Annotated
 
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from sqlmodel import Session
 
 import service
 from database import create_tables, get_session
-from models import Ticket, TicketCreate, TicketUpdate
+from models import Category, Priority, Ticket, TicketCreate, TicketUpdate
 
 
 @asynccontextmanager
@@ -18,6 +19,12 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="Support Ticket Classifier", lifespan=lifespan)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:5173"],
+    allow_methods=["GET", "POST", "PATCH"],
+    allow_headers=["Content-Type"],
+)
 
 SessionDep = Annotated[Session, Depends(get_session)]
 
@@ -62,8 +69,14 @@ def create_ticket(data: TicketCreate, session: SessionDep) -> Ticket:
 
 
 @app.get("/tickets")
-def list_tickets(session: SessionDep) -> list[Ticket]:
-    return service.list_tickets(session)
+def list_tickets(
+    session: SessionDep,
+    category: Category | None = None,
+    priority: Priority | None = None,
+    needs_review: bool | None = None,
+    search: str = "",
+) -> list[Ticket]:
+    return service.list_tickets(session, category, priority, needs_review, search)
 
 
 @app.get("/tickets/{ticket_id}")
