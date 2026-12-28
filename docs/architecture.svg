@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1640 670" width="1640" height="670" font-family="Helvetica, Arial, sans-serif">
+<defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#334155"/></marker><marker id="r" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b91c1c"/></marker></defs>
+<rect width="1640" height="670" fill="#ffffff"/>
+<text x="30" y="46" font-size="26" font-weight="700" fill="#0f172a">AI Support Ticket Classifier: architecture</text>
+<rect x="30" y="80" width="270" height="560" rx="14" fill="#eff6ff" stroke="#93c5fd" stroke-width="2" />
+<text x="50" y="112" font-size="20" fill="#0f172a" font-weight="700" text-anchor="start">Browser</text>
+<text x="50" y="134" font-size="15" fill="#475569" font-weight="400" text-anchor="start">React and Vite, port 5173</text>
+<rect x="50" y="160" width="230" height="110" rx="10" fill="#ffffff" stroke="#94a3b8" stroke-width="2" />
+<text x="66" y="190" font-size="18" fill="#0f172a" font-weight="700" text-anchor="start">Ticket form</text>
+<text x="66" y="216" font-size="15" fill="#334155" font-weight="400" text-anchor="start">Name, email, subject</text>
+<text x="66" y="238" font-size="15" fill="#334155" font-weight="400" text-anchor="start">and message</text>
+<rect x="50" y="350" width="230" height="180" rx="10" fill="#ffffff" stroke="#94a3b8" stroke-width="2" />
+<text x="66" y="380" font-size="18" fill="#0f172a" font-weight="700" text-anchor="start">Dashboard</text>
+<text x="66" y="406" font-size="15" fill="#334155" font-weight="400" text-anchor="start">Search and filters</text>
+<text x="66" y="428" font-size="15" fill="#334155" font-weight="400" text-anchor="start">AI summary and draft</text>
+<text x="66" y="450" font-size="15" fill="#334155" font-weight="400" text-anchor="start">Review reasons</text>
+<text x="66" y="472" font-size="15" fill="#334155" font-weight="400" text-anchor="start">Save reply, set status</text>
+<text x="66" y="494" font-size="15" fill="#334155" font-weight="400" text-anchor="start">Retry a failed analysis</text>
+<rect x="470" y="80" width="800" height="560" rx="14" fill="#f0fdf4" stroke="#86efac" stroke-width="2" />
+<text x="490" y="112" font-size="20" fill="#0f172a" font-weight="700" text-anchor="start">Backend</text>
+<text x="490" y="134" font-size="15" fill="#475569" font-weight="400" text-anchor="start">FastAPI, port 8010</text>
+<rect x="490" y="160" width="190" height="120" rx="10" fill="#ffffff" stroke="#94a3b8" stroke-width="2" />
+<text x="506" y="190" font-size="18" fill="#0f172a" font-weight="700" text-anchor="start">main.py</text>
+<text x="506" y="216" font-size="15" fill="#334155" font-weight="400" text-anchor="start">API routes</text>
+<text x="506" y="238" font-size="15" fill="#334155" font-weight="400" text-anchor="start">CORS</text>
+<text x="506" y="260" font-size="15" fill="#334155" font-weight="400" text-anchor="start">Error messages</text>
+<rect x="490" y="350" width="190" height="120" rx="10" fill="#ffffff" stroke="#94a3b8" stroke-width="2" />
+<text x="506" y="380" font-size="18" fill="#0f172a" font-weight="700" text-anchor="start">models.py</text>
+<text x="506" y="406" font-size="15" fill="#334155" font-weight="400" text-anchor="start">Ticket table</text>
+<text x="506" y="428" font-size="15" fill="#334155" font-weight="400" text-anchor="start">Allowed values</text>
+<text x="506" y="450" font-size="15" fill="#334155" font-weight="400" text-anchor="start">Input validation</text>
+<rect x="750" y="160" width="230" height="460" rx="10" fill="#ffffff" stroke="#94a3b8" stroke-width="2" />
+<text x="766" y="190" font-size="18" fill="#0f172a" font-weight="700" text-anchor="start">service.py</text>
+<text x="766" y="216" font-size="15" fill="#334155" font-weight="400" text-anchor="start">Ticket flow</text>
+<circle cx="780" cy="248" r="14" fill="#1d4ed8"/>
+<text x="780" y="253" font-size="15" fill="#fff" font-weight="700" text-anchor="middle">1</text>
+<text x="804" y="253" font-size="16" fill="#0f172a" font-weight="400" text-anchor="start">Apply safety rules</text>
+<circle cx="780" cy="294" r="14" fill="#1d4ed8"/>
+<text x="780" y="299" font-size="15" fill="#fff" font-weight="700" text-anchor="middle">2</text>
+<text x="804" y="299" font-size="16" fill="#0f172a" font-weight="400" text-anchor="start">Save the ticket</text>
+<circle cx="780" cy="340" r="14" fill="#1d4ed8"/>
+<text x="780" y="345" font-size="15" fill="#fff" font-weight="700" text-anchor="middle">3</text>
+<text x="804" y="345" font-size="16" fill="#0f172a" font-weight="400" text-anchor="start">Call the AI</text>
+<circle cx="780" cy="386" r="14" fill="#1d4ed8"/>
+<text x="780" y="391" font-size="15" fill="#fff" font-weight="700" text-anchor="middle">4</text>
+<text x="804" y="391" font-size="16" fill="#0f172a" font-weight="400" text-anchor="start">Apply rules again</text>
+<circle cx="780" cy="432" r="14" fill="#1d4ed8"/>
+<text x="780" y="437" font-size="15" fill="#fff" font-weight="700" text-anchor="middle">5</text>
+<text x="804" y="437" font-size="16" fill="#0f172a" font-weight="400" text-anchor="start">Update the ticket</text>
+<rect x="764" y="488" width="202" height="116" rx="8" fill="#fef2f2" stroke="#b91c1c" stroke-width="2" stroke-dasharray="7 5"/>
+<text x="776" y="512" font-size="15" fill="#7f1d1d" font-weight="700" text-anchor="start">If the AI fails twice</text>
+<text x="776" y="536" font-size="15" fill="#7f1d1d" font-weight="400" text-anchor="start">Keep the ticket, flag it</text>
+<text x="776" y="560" font-size="15" fill="#7f1d1d" font-weight="400" text-anchor="start">as ai_failed, and let</text>
+<text x="776" y="584" font-size="15" fill="#7f1d1d" font-weight="400" text-anchor="start">staff retry</text>
+<rect x="1060" y="160" width="190" height="110" rx="10" fill="#ffffff" stroke="#94a3b8" stroke-width="2" />
+<text x="1076" y="190" font-size="18" fill="#0f172a" font-weight="700" text-anchor="start">safety.py</text>
+<text x="1076" y="216" font-size="15" fill="#334155" font-weight="400" text-anchor="start">Keyword rules</text>
+<text x="1076" y="238" font-size="15" fill="#334155" font-weight="400" text-anchor="start">Review reasons</text>
+<rect x="1060" y="325" width="190" height="110" rx="10" fill="#ffffff" stroke="#94a3b8" stroke-width="2" />
+<text x="1076" y="355" font-size="18" fill="#0f172a" font-weight="700" text-anchor="start">ai.py</text>
+<text x="1076" y="381" font-size="15" fill="#334155" font-weight="400" text-anchor="start">Prompt, 20 s timeout</text>
+<text x="1076" y="403" font-size="15" fill="#334155" font-weight="400" text-anchor="start">One retry</text>
+<rect x="1060" y="490" width="190" height="110" rx="10" fill="#ffffff" stroke="#94a3b8" stroke-width="2" />
+<text x="1076" y="520" font-size="18" fill="#0f172a" font-weight="700" text-anchor="start">database.py</text>
+<text x="1076" y="546" font-size="15" fill="#334155" font-weight="400" text-anchor="start">Connection</text>
+<text x="1076" y="568" font-size="15" fill="#334155" font-weight="400" text-anchor="start">Sessions</text>
+<rect x="1400" y="300" width="210" height="160" rx="14" fill="#fefce8" stroke="#fde047" stroke-width="2" />
+<text x="1420" y="332" font-size="20" fill="#0f172a" font-weight="700" text-anchor="start">Google Gemini</text>
+<text x="1420" y="354" font-size="15" fill="#475569" font-weight="400" text-anchor="start">External AI service</text>
+<text x="1420" y="396" font-size="15" fill="#334155" font-weight="400" text-anchor="start">gemini-3.1-flash-lite</text>
+<text x="1420" y="420" font-size="15" fill="#334155" font-weight="400" text-anchor="start">Returns JSON</text>
+<path d="M1400,500 v90 a105,18 0 0 0 210,0 v-90" fill="#f5f3ff" stroke="#a78bfa" stroke-width="2"/><ellipse cx="1505" cy="500" rx="105" ry="18" fill="#ede9fe" stroke="#a78bfa" stroke-width="2"/>
+<text x="1505" y="550" font-size="20" fill="#0f172a" font-weight="700" text-anchor="middle">SQLite</text>
+<text x="1505" y="574" font-size="15" fill="#334155" font-weight="400" text-anchor="middle">tickets.db</text>
+<polyline points="280,195 488,195" fill="none" stroke="#334155" stroke-width="2.5" marker-end="url(#a)"  />
+<text x="385" y="185" font-size="14" fill="#334155" font-weight="600" text-anchor="middle">Submit ticket</text>
+<polyline points="490,240 282,240" fill="none" stroke="#b91c1c" stroke-width="2.5" marker-end="url(#r)" stroke-dasharray='7 5' />
+<text x="385" y="262" font-size="14" fill="#b91c1c" font-weight="600" text-anchor="middle">422 if input is invalid</text>
+<polyline points="280,400 420,400 420,268 488,268" fill="none" stroke="#334155" stroke-width="2.5" marker-end="url(#a)"  marker-start='url(#a)'/>
+<text x="362" y="422" font-size="14" fill="#334155" font-weight="600" text-anchor="middle">List, open, update</text>
+<text x="362" y="441" font-size="14" fill="#334155" font-weight="600" text-anchor="middle">and retry tickets</text>
+<polyline points="585,350 585,283" fill="none" stroke="#334155" stroke-width="2.5" marker-end="url(#a)"  />
+<text x="637" y="322" font-size="14" fill="#334155" font-weight="600" text-anchor="middle">Validates</text>
+<polyline points="680,215 748,215" fill="none" stroke="#334155" stroke-width="2.5" marker-end="url(#a)"  marker-start='url(#a)'/>
+<polyline points="980,215 1058,215" fill="none" stroke="#334155" stroke-width="2.5" marker-end="url(#a)"  />
+<text x="1019" y="205" font-size="14" fill="#334155" font-weight="600" text-anchor="middle">1, 4</text>
+<polyline points="980,380 1058,380" fill="none" stroke="#334155" stroke-width="2.5" marker-end="url(#a)"  marker-start='url(#a)'/>
+<text x="1019" y="368" font-size="14" fill="#334155" font-weight="600" text-anchor="middle">3</text>
+<polyline points="980,545 1058,545" fill="none" stroke="#334155" stroke-width="2.5" marker-end="url(#a)"  />
+<text x="1019" y="535" font-size="14" fill="#334155" font-weight="600" text-anchor="middle">2, 5</text>
+<polyline points="1250,380 1398,380" fill="none" stroke="#334155" stroke-width="2.5" marker-end="url(#a)"  marker-start='url(#a)'/>
+<text x="1334" y="368" font-size="14" fill="#334155" font-weight="600" text-anchor="middle">HTTPS</text>
+<polyline points="1250,545 1398,545" fill="none" stroke="#334155" stroke-width="2.5" marker-end="url(#a)"  marker-start='url(#a)'/>
+<text x="1334" y="535" font-size="14" fill="#334155" font-weight="600" text-anchor="middle">SQL</text>
+</svg>

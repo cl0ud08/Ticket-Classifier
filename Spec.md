@@ -15,7 +15,7 @@ Based on `assignment.pdf`. Points the PDF leaves open are listed in section 7.
 | `priority` | AI and rules | `Critical`, `High`, `Medium`, `Low` |
 | `sentiment` | AI | `Positive`, `Negative`, `Neutral` |
 | `department` | AI | `Technical Team`, `Billing Team`, `Account Security Team`, `Product Team`, `Customer Care Team` |
-| `summary` | AI | Text, 1-2 sentences |
+| `summary` | AI | Text, one short English sentence |
 | `suggested_response` | AI | Text, draft reply |
 | `final_response` | Support team | Saved reply, `null` until saved |
 | `status` | Support team | `Open` (default), `In Progress`, `Resolved` |
@@ -76,7 +76,7 @@ the subject and the message for whole words in any case, so "hackathon" does not
 
 | Priority | Words and phrases |
 |---|---|
-| `Critical` | hack, hacked, hacker, hacking, unauthorized, unauthorised, suspicious, unfamiliar, phishing, accessed my account, 500 error, error 500, site is down, website is down |
+| `Critical` | hack, hacked, hacker, hacking, unauthorized, unauthorised, suspicious, unfamiliar, phishing, stolen, accessed my account, 500 error, error 500, site is down, website is down |
 | At least `High` | refund, refunds, refunded, charged twice, double charged, double-charged, deducted twice |
 
 ### Human review
@@ -95,7 +95,8 @@ Marking a ticket as reviewed sets `needs_review` to `false` and keeps the reason
 ## 4. Screens
 
 One React page with plain CSS. The form and the ticket list are on the left, the open
-ticket is on the right.
+ticket is on the right. On screens up to 800px wide, the open ticket replaces the form and
+list, and **Back to tickets** returns to them.
 
 **Submit Ticket**
 - Name, email, subject and message, with error text under invalid fields
@@ -117,7 +118,7 @@ ticket is on the right.
 
 ## 5. Tests
 
-Pytest uses an in-memory database and a fake AI. It never touches the running app.
+Pytest uses a new temporary database for each test and a fake AI. It never touches the running app.
 
 - **Submission:** valid ticket returns 201. Each kind of invalid input returns 422 and saves nothing.
 - **Save first:** the fake AI checks that the ticket is already in the database when called.
