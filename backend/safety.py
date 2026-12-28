@@ -17,6 +17,7 @@ RULES: dict[Priority, list[str]] = {
         "suspicious",
         "unfamiliar",
         "phishing",
+        "stolen",
         "accessed my account",
         "500 error",
         "error 500",
@@ -44,7 +45,9 @@ def contains(text: str, phrase: str) -> bool:
 def match_rules(subject: str, message: str) -> Priority | None:
     """Return the highest priority that the rules ask for, or None if no rule matches."""
     for priority, phrases in RULES.items():
-        if any(contains(text, phrase) for text in (subject, message) for phrase in phrases):
+        if any(
+            contains(text, phrase) for text in (subject, message) for phrase in phrases
+        ):
             return priority
     return None
 

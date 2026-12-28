@@ -316,7 +316,11 @@ def reply_with(**changes):
 
 @pytest.mark.parametrize(
     "priority, phrase",
-    [(priority, phrase) for priority, phrases in safety.RULES.items() for phrase in phrases],
+    [
+        (priority, phrase)
+        for priority, phrases in safety.RULES.items()
+        for phrase in phrases
+    ],
 )
 def test_every_rule_matches_in_any_case(priority, phrase):
     assert safety.match_rules("Hello", f"Note: {phrase.upper()}!") == priority
@@ -342,6 +346,7 @@ def test_rules_match_whole_words_only(text):
     "text, priority",
     [
         ("Your website is down again", "Critical"),
+        ("My account details were STOLEN", "Critical"),
         ("Do you give refunds?", "High"),
         ("I have not been refunded yet", "High"),
     ],
@@ -394,7 +399,9 @@ def test_rules_raise_but_never_lower_the_priority(
         ),
     ],
 )
-def test_every_review_reason_is_saved_once(client, fake_gemini, message, changes, reasons):
+def test_every_review_reason_is_saved_once(
+    client, fake_gemini, message, changes, reasons
+):
     fake_gemini(reply_with(**changes))
 
     ticket = client.post("/tickets", json={**PLAIN_TICKET, "message": message}).json()
@@ -529,7 +536,11 @@ def three_tickets(client, fake_gemini):
     client.post("/tickets", json=PLAIN_TICKET)
     fake_gemini(reply_with())
     client.post("/tickets", json={**VALID_TICKET, "customer_name": "Ben Lee"})
-    fake_gemini(reply_with(category="Feature Request", priority="Low", summary="Wants a report."))
+    fake_gemini(
+        reply_with(
+            category="Feature Request", priority="Low", summary="Wants a report."
+        )
+    )
     client.post(
         "/tickets",
         json={
@@ -607,10 +618,13 @@ def test_invalid_status(client, status):
 )
 def test_cors_allows_only_the_frontend(client, origin, allowed):
     response = client.options(
-        "/tickets/1", headers={"Origin": origin, "Access-Control-Request-Method": "PATCH"}
+        "/tickets/1",
+        headers={"Origin": origin, "Access-Control-Request-Method": "PATCH"},
     )
 
-    assert response.headers.get("access-control-allow-origin") == (origin if allowed else None)
+    assert response.headers.get("access-control-allow-origin") == (
+        origin if allowed else None
+    )
 
 
 def test_many_tickets_can_wait_for_the_ai_together(client, monkeypatch):
