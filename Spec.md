@@ -31,7 +31,7 @@ Priority guide for the AI:
 
 - **Critical:** security risk, or a full outage affecting a business
 - **High:** customer is blocked, or money was charged wrongly
-- **Medium:** a problem that does not block the customer
+- **Medium:** a problem that does not block the customer, has a workaround, or a service complaint
 - **Low:** feature requests, feedback and general questions
 
 ## 2. API

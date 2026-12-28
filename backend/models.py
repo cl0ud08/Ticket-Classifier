@@ -1,0 +1,97 @@
+from datetime import datetime, timezone
+from typing import Literal
+
+from pydantic import ConfigDict, EmailStr, field_serializer, field_validator
+from sqlmodel import JSON, Field, SQLModel
+
+MAX_MESSAGE_LENGTH = 5000
+
+Category = Literal[
+    "Technical Support",
+    "Billing and Payments",
+    "Account and Login",
+    "Feature Request",
+    "General Inquiry",
+    "Complaint",
+]
+Priority = Literal["Critical", "High", "Medium", "Low"]
+Sentiment = Literal["Positive", "Negative", "Neutral"]
+Department = Literal[
+    "Technical Team",
+    "Billing Team",
+    "Account Security Team",
+    "Product Team",
+    "Customer Care Team",
+]
+
+
+class TicketCreate(SQLModel):
+    """What the customer sends."""
+
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    customer_name: str = Field(min_length=1, max_length=100)
+    customer_email: EmailStr
+    subject: str = Field(min_length=1, max_length=200)
+    message: str = Field(min_length=1, max_length=MAX_MESSAGE_LENGTH)
+
+    @field_validator("message")
+    @classmethod
+    def message_has_a_letter(cls, message: str) -> str:
+        if not any(character.isalpha() for character in message):
+            raise ValueError("Message must contain at least one letter.")
+        return message
+
+
+class TicketUpdate(SQLModel):
+    """What the support team can change."""
+
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    final_response: str = Field(min_length=1)
+
+
+class Classification(SQLModel):
+    """What the AI must return."""
+
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    category: Category
+    priority: Priority
+    sentiment: Sentiment
+    summary: str = Field(min_length=1)
+    department: Department
+    suggested_response: str = Field(min_length=1)
+
+
+class Ticket(SQLModel, table=True):
+    """What is stored in the database."""
+
+    id: int | None = Field(default=None, primary_key=True)
+    customer_name: str
+    customer_email: str
+    subject: str
+    message: str
+
+    # Filled by the AI in section 2 and 3.
+    category: str | None = None
+    priority: str | None = None
+    sentiment: str | None = None
+    department: str | None = None
+    summary: str | None = None
+    suggested_response: str | None = None  # Draft only, never sent.
+
+    # Until the AI succeeds, a ticket is flagged so a person looks at it.
+    needs_review: bool = True
+    review_reasons: list[str] = Field(
+        default_factory=lambda: ["ai_failed"], sa_type=JSON
+    )
+
+    status: str = "Open"
+    final_response: str | None = None  # Saved by staff. The AI never writes here.
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+    @field_serializer("created_at")
+    def created_at_as_utc(self, value: datetime) -> str:
+        # SQLite drops the timezone, so add it back.
+        return value.replace(tzinfo=timezone.utc).isoformat()
