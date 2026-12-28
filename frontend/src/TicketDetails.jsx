@@ -14,6 +14,7 @@ export default function TicketDetails({
   ticket,
   draft,
   activity,
+  onBack,
   onDraft,
   onUpdate,
   onSaveReply,
@@ -23,7 +24,7 @@ export default function TicketDetails({
 
   if (!ticket) {
     return (
-      <section className="panel details">
+      <section className="panel details empty">
         <p className="hint">Select a ticket to see its details.</p>
       </section>
     );
@@ -50,6 +51,9 @@ export default function TicketDetails({
 
   return (
     <section className="panel details">
+      <button className="back" onClick={onBack}>
+        Back to tickets
+      </button>
       <div className="ticket-title">
         <h2>
           #{ticket.id} {ticket.subject}
@@ -88,46 +92,49 @@ export default function TicketDetails({
       <h3>Customer message</h3>
       <p className="message">{ticket.message}</p>
 
-      <h3>AI summary</h3>
-      <p>{ticket.summary ?? "Not available"}</p>
+      <div className="box">
+        <h3>AI analysis</h3>
+        <p>{ticket.summary ?? "Not available"}</p>
+        <dl>
+          <div>
+            <dt>Category</dt>
+            <dd>{ticket.category ?? "Not available"}</dd>
+          </div>
+          <div>
+            <dt>Department</dt>
+            <dd>{ticket.department ?? "Not available"}</dd>
+          </div>
+          <div>
+            <dt>Sentiment</dt>
+            <dd>{ticket.sentiment ?? "Not available"}</dd>
+          </div>
+        </dl>
+      </div>
 
-      <dl>
-        <div>
-          <dt>Category</dt>
-          <dd>{ticket.category ?? "Not available"}</dd>
-        </div>
-        <div>
-          <dt>Department</dt>
-          <dd>{ticket.department ?? "Not available"}</dd>
-        </div>
-        <div>
-          <dt>Sentiment</dt>
-          <dd>{ticket.sentiment ?? "Not available"}</dd>
-        </div>
-      </dl>
-
-      <h3>Human review</h3>
-      {ticket.review_reasons.length === 0 && (
-        <p>{ticket.needs_review ? "Needed until the ticket is analyzed" : "Not needed"}</p>
-      )}
-      {ticket.review_reasons.length > 0 && (
-        <>
-          <p>{ticket.needs_review ? "Needed because:" : "Reviewed. It was needed because:"}</p>
-          <ul>
-            {ticket.review_reasons.map((reason) => (
-              <li key={reason}>{REASONS[reason] ?? reason}</li>
-            ))}
-          </ul>
-        </>
-      )}
-      {ticket.needs_review && (
-        <button
-          disabled={isBusy}
-          onClick={() => onUpdate({ needs_review: false }, "Marked as reviewed.")}
-        >
-          Mark as reviewed
-        </button>
-      )}
+      <div className={ticket.needs_review ? "box needs-review" : "box"}>
+        <h3>Human review</h3>
+        {ticket.review_reasons.length === 0 && (
+          <p>{ticket.needs_review ? "Needed until the ticket is analyzed" : "Not needed"}</p>
+        )}
+        {ticket.review_reasons.length > 0 && (
+          <>
+            <p>{ticket.needs_review ? "Needed because:" : "Reviewed. It was needed because:"}</p>
+            <ul>
+              {ticket.review_reasons.map((reason) => (
+                <li key={reason}>{REASONS[reason] ?? reason}</li>
+              ))}
+            </ul>
+          </>
+        )}
+        {ticket.needs_review && (
+          <button
+            disabled={isBusy}
+            onClick={() => onUpdate({ needs_review: false }, "Marked as reviewed.")}
+          >
+            Mark as reviewed
+          </button>
+        )}
+      </div>
 
       <label className="reply">
         {replyLabel}

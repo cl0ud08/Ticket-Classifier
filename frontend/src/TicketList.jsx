@@ -24,7 +24,7 @@ export default function TicketList({
 
   return (
     <section className="panel">
-      <h2>Tickets</h2>
+      <h2>Tickets{tickets && !error && ` (${tickets.length})`}</h2>
       <div className="filters">
         <input
           type="search"
@@ -86,10 +86,15 @@ export default function TicketList({
                   </strong>
                   <PriorityBadge priority={ticket.priority} />
                 </span>
-                <span className="hint">
-                  {ticket.customer_name} · {ticket.category ?? "Not analyzed"} · {ticket.status}
+                <span className="ticket-meta">
+                  <span className="hint">
+                    {ticket.customer_name} · {ticket.category ?? "Not analyzed"}
+                  </span>
+                  <span className="tags">
+                    {ticket.needs_review && <span className="tag review">Needs review</span>}
+                    <span className="tag">{ticket.status}</span>
+                  </span>
                 </span>
-                {ticket.needs_review && <span className="review-flag">Needs review</span>}
               </button>
             </li>
           ))}

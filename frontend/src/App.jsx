@@ -12,6 +12,8 @@ export default function App() {
   const [listError, setListError] = useState("");
   const [reloadCount, setReloadCount] = useState(0);
   const [openTicket, setOpenTicket] = useState(null);
+  // Narrow screens show either the list or the open ticket. Wide screens show both.
+  const [showDetails, setShowDetails] = useState(false);
   // Both are stored by ticket id, so they survive opening another ticket.
   const [drafts, setDrafts] = useState({}); // unsaved reply text
   const [activity, setActivity] = useState({}); // { busy, message, error }
@@ -39,11 +41,22 @@ export default function App() {
     };
   }, [filters, reloadCount]);
 
+  // Move the focus when a narrow screen switches view. The back button is hidden on wide screens.
+  useEffect(() => {
+    const target = showDetails ? ".back" : '.tickets [aria-current="true"]';
+    document.querySelector(target)?.focus();
+  }, [showDetails]);
+
   const reload = () => setReloadCount((count) => count + 1);
 
   function showChanges(ticket) {
     setOpenTicket((current) => (current?.id === ticket.id ? ticket : current));
     reload();
+  }
+
+  function handleOpen(ticket) {
+    setOpenTicket(ticket);
+    setShowDetails(true);
   }
 
   function setDraft(id, text) {
@@ -76,8 +89,9 @@ export default function App() {
     <>
       <header>
         <h1>Support Tickets</h1>
+        <p>AI classifies each ticket and drafts a reply. Your team has the final say.</p>
       </header>
-      <main>
+      <main className={showDetails ? "show-details" : undefined}>
         <div className="column">
           <TicketForm onCreated={handleCreated} />
           <TicketList
@@ -88,7 +102,7 @@ export default function App() {
             onClearFilters={() => setFilters(NO_FILTERS)}
             onReload={reload}
             openId={id}
-            onOpen={setOpenTicket}
+            onOpen={handleOpen}
           />
         </div>
         <TicketDetails
@@ -96,6 +110,7 @@ export default function App() {
           ticket={openTicket}
           draft={drafts[id]}
           activity={activity[id] ?? {}}
+          onBack={() => setShowDetails(false)}
           onDraft={(text) => {
             setDraft(id, text);
             // Hide an old "Reply saved." once the text changes again.

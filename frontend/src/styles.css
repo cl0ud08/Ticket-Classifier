@@ -10,9 +10,18 @@ body {
 }
 
 header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 16px;
   padding: 8px 24px;
-  background: #1f2937;
+  background: #1e293b;
   color: white;
+}
+
+header p {
+  color: #cbd5e1;
+  font-size: 14px;
 }
 
 h1,
@@ -59,6 +68,7 @@ main {
   border: 1px solid #e5e7eb;
   border-radius: 8px;
   background: white;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 8%);
 }
 
 /* Keep the open ticket in view while the list scrolls. */
@@ -81,7 +91,13 @@ main {
   flex-shrink: 0;
 }
 
-.details > button {
+.empty {
+  padding: 64px 16px;
+  text-align: center;
+}
+
+.back {
+  display: none; /* Only for narrow screens. */
   align-self: start;
 }
 
@@ -127,6 +143,15 @@ button {
   cursor: pointer;
 }
 
+button:hover:not(:disabled) {
+  background: #f3f4f6;
+}
+
+:focus-visible {
+  outline: 2px solid #1d4ed8;
+  outline-offset: 2px;
+}
+
 button:disabled {
   cursor: not-allowed;
   opacity: 0.6;
@@ -136,6 +161,11 @@ button:disabled {
   border-color: #1d4ed8;
   background: #1d4ed8;
   color: white;
+  font-weight: 600;
+}
+
+.primary:hover:not(:disabled) {
+  background: #1e40af;
 }
 
 [aria-invalid="true"] {
@@ -189,10 +219,6 @@ button:disabled {
   text-align: left;
 }
 
-.tickets button:hover {
-  background: #f9fafb;
-}
-
 .tickets button[aria-current="true"] {
   border-color: #1d4ed8;
   background: #eff6ff;
@@ -210,9 +236,29 @@ button:disabled {
   overflow-wrap: anywhere;
 }
 
-.review-flag {
-  color: #b91c1c;
+.ticket-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+
+.tags {
+  display: flex;
+  gap: 6px;
+}
+
+.tag {
+  padding: 0 8px;
+  border-radius: 4px;
+  background: #e5e7eb;
   font-size: 13px;
+}
+
+.tag.review {
+  background: #fef3c7;
+  color: #92400e;
   font-weight: 600;
 }
 
@@ -251,6 +297,24 @@ button:disabled {
   white-space: pre-wrap;
 }
 
+.box {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 1px solid #e5e7eb;
+  border-radius: 6px;
+}
+
+.box h3 {
+  margin: 0;
+}
+
+.needs-review {
+  border-color: #fcd34d;
+  background: #fffbeb;
+}
+
 .details ul {
   margin: 0;
   padding-left: 20px;
@@ -260,12 +324,13 @@ dl {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 12px;
-  margin: 8px 0 0;
+  width: 100%;
+  margin: 4px 0 0;
 }
 
 dt {
-  font-size: 14px;
-  font-weight: 600;
+  color: #4b5563;
+  font-size: 13px;
 }
 
 dd {
@@ -310,11 +375,22 @@ dd {
 @media (max-width: 800px) {
   main {
     grid-template-columns: minmax(0, 1fr);
+    padding: 12px;
   }
 
   .details {
     position: static;
     max-height: none;
     overflow: visible;
+  }
+
+  /* Show the list or the open ticket, not both. */
+  main:not(.show-details) .details,
+  .show-details .column {
+    display: none;
+  }
+
+  .back {
+    display: block;
   }
 }

@@ -33,7 +33,7 @@ that could be fast, slow or fail. "First run" is before any fixes.
 | Ticket list is visible at 1200 by 680 without scrolling | Fail: no tickets visible | Pass, 2 tickets visible | More compact form and filters |
 | Selected ticket is highlighted | Pass | Pass | Added a blue bar to make it clearer |
 | Success message is visible after saving, at 1200px and 400px | Fail: it could be off screen | Pass | Messages stay at the bottom of the ticket panel |
-| At 400px, opening a ticket shows its details | Fail: they open below the list | Fail | Not fixed: scroll down to see them |
+| At 400px, opening a ticket shows its details | Fail: they open below the list | Fail | Fixed later, see Interface Update |
 
 Some other checks failed at first because of mistakes in the test script. The script was corrected, not the app.
 The 138 backend tests and the frontend build also passed.
@@ -78,3 +78,20 @@ database, with a fake AI. All four are fixed, and each fix has a backend test th
 | A very large ticket number returned 500 | `GET /tickets/99999999999999999999` | Ticket numbers out of range return 422 |
 
 After the fixes, all 147 backend tests and the frontend build passed. The screen fixes were also checked in Chrome.
+
+Two tests for the word "stolen" were added after the review. The current total is 149 backend tests, all passing.
+
+# Interface Update by Claude Code
+
+Claude Code changed the page layout on 2026-12-28 and checked it with a script in Chrome, on a separate copy
+and database, with a fake AI.
+
+| Check | Result |
+|---|---|
+| At 400px, opening a ticket shows it in place of the list, with its title on screen | Pass |
+| At 400px, Back to tickets returns to the same ticket in the list, and unsaved reply text is kept | Pass |
+| At 400px, the page does not scroll sideways | Pass |
+| At 1200px, the list and the ticket are shown side by side | Pass |
+| At 1200 by 680, 2 tickets are visible without scrolling | Pass, after a fix: the first version showed 1 |
+| Category filter, Needs review only, search with no results, and Clear filters | Pass |
+| Submit, field errors, save reply, mark as reviewed, change status, and a failed Retry | Pass |
