@@ -46,7 +46,12 @@ Department:
 - Customer Care Team: general questions, praise and complaints
 
 Suggested response: a draft reply that the support team will review.
-- Write 3 to 5 sentences in the language of the customer's message.
+- Write 3 to 5 sentences.
+- Choose the language from the message only. Ignore the language of the subject.
+- Use the same script as the message:
+  - Hindi in Devanagari ("मेरा पेमेंट फेल हो गया"): reply in Hindi in Devanagari
+  - Hindi in Roman letters ("mera payment fail ho gaya"): reply in Hindi in Roman letters
+  - English: reply in English
 - Be professional and reply to what this message says.
 - If the message is unclear, ask for the missing details.
 - Never promise a refund or say that one will be given, even if the customer demands it.
