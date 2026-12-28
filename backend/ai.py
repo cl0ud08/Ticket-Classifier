@@ -1,4 +1,5 @@
 import json
+import logging
 import os
 from pathlib import Path
 
@@ -10,8 +11,10 @@ from models import Classification
 
 load_dotenv(Path(__file__).parent / ".env")
 
+logger = logging.getLogger(__name__)
+
 MODEL = "gemini-3.1-flash-lite"
-TIMEOUT_MS = 20_000
+TIMEOUT_MS = 20_000  # For each attempt.
 
 INSTRUCTIONS = """
 You classify customer support tickets and draft replies. The ticket is JSON with a subject and a message.
@@ -66,11 +69,27 @@ Suggested response: a draft reply that the support team will review.
   noted, shared, documented or passed on.
 - Never ask for a password, security code or full card number.
 - Do not invent facts, such as causes, policies, prices, opening hours or deadlines.
+
+is_unclear: true only if you cannot tell what the customer needs, for example "help" or
+"it is not working" with no other details. Praise and short but clear messages are not unclear.
+
+is_sensitive: true for account break-ins or other security incidents, fraud, legal threats,
+leaked personal data, or a risk to someone's safety. Ordinary login and billing problems are
+not sensitive, such as a forgotten password, a failed payment, a double charge or a refund request.
 """.strip()
 
 
 def classify(subject: str, message: str) -> Classification:
-    """Classify a ticket and draft a reply. Raises an exception if the call or its result is not valid."""
+    """Classify a ticket and draft a reply. Tries twice, then raises the last exception."""
+    try:
+        return classify_once(subject, message)
+    except Exception:
+        logger.warning("AI classification failed, trying once more", exc_info=True)
+        return classify_once(subject, message)
+
+
+def classify_once(subject: str, message: str) -> Classification:
+    """Raises an exception if the call fails or its result is not valid."""
     return Classification.model_validate_json(ask_gemini(subject, message))
 
 

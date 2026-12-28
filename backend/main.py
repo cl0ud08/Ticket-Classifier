@@ -38,6 +38,8 @@ def error_message(field: str, error: dict) -> str:
         return f"{label} must be text."
     if field == "customer_email":
         return "Customer email must be a valid email address."
+    if field == "needs_review":
+        return "Needs review can only be set to false."
     return error["msg"].removeprefix("Value error, ")
 
 
@@ -75,3 +77,12 @@ def get_ticket(ticket_id: int, session: SessionDep) -> Ticket:
 @app.patch("/tickets/{ticket_id}")
 def update_ticket(ticket_id: int, data: TicketUpdate, session: SessionDep) -> Ticket:
     return service.update_ticket(session, get_ticket(ticket_id, session), data)
+
+
+@app.post("/tickets/{ticket_id}/analyze")
+def retry_analysis(ticket_id: int, session: SessionDep) -> Ticket:
+    ticket = get_ticket(ticket_id, session)
+    if ticket.category is not None:
+        raise HTTPException(status_code=409, detail="Ticket is already analyzed.")
+    service.classify_ticket(session, ticket)
+    return ticket

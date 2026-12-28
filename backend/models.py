@@ -1,7 +1,7 @@
 from datetime import datetime, timezone
 from typing import Literal
 
-from pydantic import ConfigDict, EmailStr, field_serializer, field_validator
+from pydantic import ConfigDict, EmailStr, field_serializer, field_validator, model_validator
 from sqlmodel import JSON, Field, SQLModel
 
 MAX_MESSAGE_LENGTH = 5000
@@ -48,7 +48,15 @@ class TicketUpdate(SQLModel):
 
     model_config = ConfigDict(str_strip_whitespace=True)
 
-    final_response: str = Field(min_length=1)
+    # Both are optional, but null is not allowed.
+    final_response: str = Field(default=None, min_length=1)
+    needs_review: Literal[False] = None  # Staff can only clear the flag.
+
+    @model_validator(mode="after")
+    def has_a_change(self):
+        if not self.model_fields_set:
+            raise ValueError("Send a final response or mark the ticket as reviewed.")
+        return self
 
 
 class Classification(SQLModel):
@@ -62,6 +70,8 @@ class Classification(SQLModel):
     summary: str = Field(min_length=1)
     department: Department
     suggested_response: str = Field(min_length=1)
+    is_unclear: bool
+    is_sensitive: bool
 
 
 class Ticket(SQLModel, table=True):
@@ -73,7 +83,7 @@ class Ticket(SQLModel, table=True):
     subject: str
     message: str
 
-    # Filled by the AI in section 2 and 3.
+    # Filled by the AI. The safety rules can also set or raise the priority.
     category: str | None = None
     priority: str | None = None
     sentiment: str | None = None

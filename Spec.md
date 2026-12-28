@@ -20,7 +20,7 @@ Based on `assignment.pdf`. Points the PDF leaves open are listed in section 7.
 | `final_response` | Support team | Approved reply, `null` until approved |
 | `status` | Support team | `Open` (default), `In Progress`, `Resolved` |
 | `needs_review` | Rules | `true`, `false` |
-| `review_reasons` | Rules | List of `urgent`, `sensitive`, `unclear`, `ai_failed` |
+| `review_reasons` | Rules | List of `rule_matched`, `urgent`, `sensitive`, `unclear`, `ai_failed` |
 | `created_at` | App | UTC date and time, automatic |
 
 - Spaces are trimmed before validation, so a message of only spaces is empty.
@@ -56,11 +56,13 @@ Base URL: `http://localhost:8010`. CORS allows `http://localhost:5173` only.
 1. The customer submits the form.
 2. The API validates it. Invalid input returns 422 and nothing is saved.
 3. **The ticket is saved and committed before the AI is called.** It starts as `Open`,
-   with `needs_review` true and reason `ai_failed`. Even a crash during the AI call
+   with `needs_review` true and reason `ai_failed`. The safety rules run before this
+   save, so their priority and reasons are stored too. Even a crash during the AI call
    leaves a saved ticket that is flagged and can be retried.
-4. `ai.py` makes one Gemini call that returns all AI fields plus `is_unclear` as JSON.
+4. `ai.py` makes one Gemini call that returns all AI fields plus `is_unclear` and
+   `is_sensitive` as JSON. If it fails, it is tried once more.
 5. The result is checked against the allowed values.
-6. `safety.py` applies the rules below and works out the review reasons again.
+6. `safety.py` applies the rules below again and works out the review reasons again.
 7. The ticket is updated and returned.
 8. The support team edits and approves the draft reply. The app does not send emails.
 
@@ -69,17 +71,26 @@ promise refunds or invent facts.
 
 ### Safety rules
 
-Rules can raise the priority but never lower it. Word checks run even if the AI fails.
+Rules can raise the priority but never lower it. They run even if the AI fails. They check
+the subject and the message for whole words in any case, so "hackathon" does not match "hack".
 
-| Case | Detected by | Result |
-|---|---|---|
-| Security risk | Phrases like "hacked", "unfamiliar location" | `Critical`, reason `sensitive` |
-| Other sensitive topic | Legal threat, fraud, full card number | At least `High`, reason `sensitive` |
-| Urgent | Final priority is `Critical` | Reason `urgent` |
-| Unclear | Fewer than 3 words, or AI sets `is_unclear` | Reason `unclear`, draft asks for details |
-| AI failure | Error, 20-second timeout, invalid result | Reason `ai_failed` |
+| Priority | Words and phrases |
+|---|---|
+| `Critical` | hack, hacked, hacker, hacking, unauthorized, unauthorised, suspicious, unfamiliar, phishing, accessed my account, 500 error, error 500, site is down, website is down |
+| At least `High` | refund, refunds, refunded, charged twice, double charged, double-charged, deducted twice |
 
-`needs_review` is `true` when there is at least one reason.
+### Human review
+
+| Reason | When |
+|---|---|
+| `rule_matched` | A safety rule matches |
+| `urgent` | The final priority is `Critical` |
+| `sensitive` | The AI sets `is_sensitive`: security, fraud, legal threats, leaked data or safety. Ordinary login and billing problems are not sensitive |
+| `unclear` | The AI sets `is_unclear`. The draft asks for details |
+| `ai_failed` | Error, 20-second timeout or invalid result, twice in a row |
+
+`needs_review` is `true` when there is at least one reason. Each reason is saved once.
+Marking a ticket as reviewed sets `needs_review` to `false` and keeps the reasons.
 
 ## 4. Screens
 
@@ -103,7 +114,7 @@ Pytest uses an in-memory database and a fake AI. It never touches the running ap
 
 - **Submission:** valid ticket returns 201. Each kind of invalid input returns 422 and saves nothing.
 - **Save first:** the fake AI checks that the ticket is already in the database when called.
-- **AI failure:** error, timeout and invalid values all keep the ticket, flagged `ai_failed`.
+- **AI failure:** error, timeout and invalid values are tried once more, then keep the ticket, flagged `ai_failed`.
 - **Retry:** works after a failure, returns 409 if already analyzed.
 - **Safety:** every rule, and priority is never lowered.
 - **Dashboard:** category, priority and search, alone and combined.
@@ -114,11 +125,11 @@ Manual checks with real Gemini, on a separate database and port:
 | Message | Category | Priority | Sentiment | Review |
 |---|---|---|---|---|
 | 1. Unable to log in | Account and Login | High | Negative or Neutral | No |
-| 2. Charged twice | Billing and Payments | High | Negative or Neutral | No |
-| 3. 500 error | Technical Support | Critical | Negative | `urgent` |
+| 2. Charged twice | Billing and Payments | High | Negative or Neutral | `rule_matched` |
+| 3. 500 error | Technical Support | Critical | Negative | `rule_matched`, `urgent` |
 | 4. Export to Excel | Feature Request | Low | Neutral or Positive | No |
 | 5. Great support | General Inquiry | Low | Positive | No |
-| 6. Suspicious login | Account and Login | Critical | Negative | `sensitive`, `urgent` |
+| 6. Suspicious login | Account and Login | Critical | Negative | `rule_matched`, `urgent`, `sensitive` |
 | 7. "help" (extra) | General Inquiry | Any | Any | `unclear` |
 
 ## 6. Build order
