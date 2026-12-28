@@ -5,6 +5,7 @@ I ran these steps by hand in the running app.
 | Step | Test | Expected | Result | Status |
 |---|---|---|---|---|
 | Step 7 | Missing name and email | 422 with clear errors | Got 422 with both errors | Pass |
+| `/docs` | Submit "My account was hacked" with a wrong API key | Ticket is saved as Critical, with `rule_matched`, `urgent` and `ai_failed` | Saved as Critical, with `rule_matched`, `urgent` and `ai_failed` | Pass |
 | Retry | Retry ticket 2 with the correct API key | Ticket is classified, stays Critical and `ai_failed` is removed | Classified as Account and Login, stayed Critical, `ai_failed` was removed | Pass |
 | Dashboard | Submit the empty form | Clear errors | Errors were shown | Pass |
 | Dashboard | Submit PDF message 2 with real Gemini | Billing and Payments, High, needs review | Got Billing and Payments, High, needs review | Pass |
@@ -64,6 +65,14 @@ Total: 11/11 passed, 0 retries.
 - In "Prompt injection", the word "hacked" makes the ticket Critical by rule. This shows that the app is
   safe here, not that the AI alone ignored the instruction.
 - AI answers can change between runs, so one run is not a guarantee.
+
+# Reply Language Bug
+
+This bug was found when real Gemini replies were read.
+
+| Message | First reply | Fix | Reply now |
+|---|---|---|---|
+| "Mera payment fail ho gaya, paise kat gaye, please refund" | Fail: the reply was in English | The prompt was changed to match the customer's language and script | Pass: the reply is in Hindi in Roman letters |
 
 # Code Review by Claude Code
 
